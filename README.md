@@ -4,7 +4,7 @@ MyExpense Tracker is a dark-themed personal finance app for recording income and
 
 The project demonstrates a maintainable React Native app structure, input validation, cent-based financial calculations, and local persistence. Transactions are stored on the device and remain available after the app is closed and reopened.
 
-[Video demonstration script](./VIDEO_DEMO_SCRIPT.md) — the 4–5-minute script is ready; no video has been recorded or published yet.
+video link "https://youtu.be/9ZQnDwTWGjg?si=ULz4fAv0eoNZmkjM"
 
 ## Features
 
