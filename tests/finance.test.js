@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+// Test the public finance helpers rather than UI implementation details.
 import {
   createTransaction,
   groupTransactionsByDate,

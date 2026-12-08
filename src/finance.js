@@ -1,4 +1,5 @@
 export const CATEGORIES = {
+  // Category choices are deliberately separate so each transaction type is valid.
   income: ['Salary', 'Freelance', 'Investment', 'Gift', 'Other'],
   expense: [
     'Food',
@@ -16,6 +17,7 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const AMOUNT_PATTERN = /^\d+(?:\.\d{1,2})?$/;
 
 export function validateTransactionInput(input) {
+  // Return field-specific errors so the form can show feedback next to each input.
   const errors = {};
   const amountText = String(input.amount ?? '').trim();
   const description = String(input.description ?? '').trim();
@@ -42,6 +44,7 @@ export function validateTransactionInput(input) {
 }
 
 export function createTransaction(input, id = `${Date.now()}-${Math.random()}`) {
+  // Store all money in integer cents to avoid floating-point rounding in totals.
   const errors = validateTransactionInput(input);
   if (Object.keys(errors).length > 0) {
     throw new Error('Cannot create a transaction with invalid fields.');
@@ -60,6 +63,7 @@ export function createTransaction(input, id = `${Date.now()}-${Math.random()}`) 
 }
 
 export function summarizeTransactions(transactions) {
+  // A single pass calculates lifetime income, expenses, and available balance.
   return transactions.reduce(
     (summary, transaction) => {
       if (transaction.type === 'income') {
@@ -76,6 +80,7 @@ export function summarizeTransactions(transactions) {
 }
 
 export function summarizeExpensesByCategory(transactions) {
+  // Aggregate only expenses, then sort descending for charts and reports.
   const totals = new Map();
   for (const transaction of transactions) {
     if (transaction.type !== 'expense') continue;
@@ -91,6 +96,7 @@ export function summarizeExpensesByCategory(transactions) {
 }
 
 export function transactionsForMonth(transactions, year, month) {
+  // The ISO date prefix provides a predictable local-month match.
   const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
   return transactions.filter((transaction) =>
     transaction.date.startsWith(monthPrefix),
@@ -101,6 +107,7 @@ export function groupTransactionsByDate(
   transactions,
   referenceDate = new Date(),
 ) {
+  // Sort newest first and attach Today/Yesterday labels for the activity screen.
   const today = toDateKey(referenceDate);
   const yesterdayDate = new Date(referenceDate);
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
@@ -137,6 +144,7 @@ export function groupTransactionsByDate(
 }
 
 export function formatCurrency(amountInCents) {
+  // Convert cents back to a display value only at the presentation boundary.
   return new Intl.NumberFormat(undefined, {
     style: 'currency',
     currency: 'USD',
@@ -144,10 +152,12 @@ export function formatCurrency(amountInCents) {
 }
 
 function toDateKey(date) {
+  // Use zero-padded values to match the application's YYYY-MM-DD format.
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 function formatDateLabel(value) {
+  // Parse components individually so the browser does not interpret text as UTC.
   const [year, month, day] = value.split('-').map(Number);
   return new Date(year, month - 1, day).toLocaleDateString(undefined, {
     month: 'long',
@@ -157,6 +167,7 @@ function formatDateLabel(value) {
 }
 
 function isRealDate(value) {
+  // Calendar component round-trips reject impossible dates such as February 30.
   if (!DATE_PATTERN.test(value ?? '')) return false;
   const [year, month, day] = value.split('-').map(Number);
   const date = new Date(year, month - 1, day);
@@ -168,6 +179,7 @@ function isRealDate(value) {
 }
 
 function amountToCents(value) {
+  // Accept at most two decimal places and require a positive safe integer result.
   if (!AMOUNT_PATTERN.test(value)) return null;
   const [whole, fraction = ''] = value.split('.');
   const cents = Number(`${whole}${fraction.padEnd(2, '0')}`);

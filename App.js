@@ -16,6 +16,8 @@ import {
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// Finance helpers keep amount and summary calculations out of the UI components.
 import {
   CATEGORIES,
   createTransaction,
@@ -26,6 +28,8 @@ import {
   transactionsForMonth,
   validateTransactionInput,
 } from './src/finance';
+
+// Storage helpers isolate AsyncStorage access for profiles and transactions.
 import {
   createProfile,
   deleteProfile,
@@ -34,6 +38,7 @@ import {
   saveTransactions,
 } from './src/storage';
 
+// Theme palettes are rebuilt into styles whenever the user changes appearance.
 const LIGHT_COLORS = {
   background: '#F4F6FB',
   surface: '#FFFFFF',
@@ -66,6 +71,7 @@ const DARK_COLORS = {
 };
 let COLORS = LIGHT_COLORS;
 
+// Chart segment colors cycle when there are more categories than entries here.
 const CHART_COLORS = [
   '#22D783',
   '#52A7FF',
@@ -91,6 +97,7 @@ const CATEGORY_MARKS = {
   Other: '✨',
 };
 
+// Return a local YYYY-MM-DD value for native date inputs.
 function todayAsInputDate() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -107,6 +114,7 @@ function emptyForm() {
 }
 
 export default function App() {
+  // The provider is the app-level wrapper for safe-area and theme consumers.
   return (
     <SafeAreaProvider>
       <TrackerApp />
@@ -115,6 +123,7 @@ export default function App() {
 }
 
 function TrackerApp() {
+  // State is divided between persisted app data and temporary UI/form state.
   const [transactions, setTransactions] = useState([]);
   const [profiles, setProfiles] = useState([]);
   const [activeProfile, setActiveProfile] = useState(null);
@@ -134,6 +143,7 @@ function TrackerApp() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    // Restore the saved appearance before the rest of the app is rendered.
     AsyncStorage.getItem('myexpense.theme.v1')
       .then((savedMode) => {
         if (savedMode === 'dark') {
@@ -146,6 +156,7 @@ function TrackerApp() {
   }, []);
 
   useEffect(() => {
+    // Load the profile list once on mount and whenever an explicit reload is requested.
     let active = true;
     setLoading(true);
     setLoadError('');
@@ -168,6 +179,7 @@ function TrackerApp() {
   }, [reloadKey]);
 
   useEffect(() => {
+    // Switching profiles replaces the active transaction set with that profile's data.
     if (!activeProfile) return undefined;
     let active = true;
     setLoading(true);
@@ -187,6 +199,7 @@ function TrackerApp() {
   }, [activeProfile]);
 
   const totals = useMemo(
+    // Memoized summaries avoid recalculating balances and category totals on every render.
     () => summarizeTransactions(transactions),
     [transactions],
   );
@@ -208,6 +221,7 @@ function TrackerApp() {
   );
 
   function openAddForm() {
+    // A fresh form prevents validation errors or old values from leaking into new entries.
     setErrors({});
     setForm(emptyForm());
     setScreen('add');
@@ -240,6 +254,7 @@ function TrackerApp() {
   }
 
   async function toggleTheme(nextMode) {
+    // Update the in-memory palette immediately, then persist the preference.
     setThemeMode(nextMode);
     COLORS = nextMode === 'dark' ? DARK_COLORS : LIGHT_COLORS;
     buildStyles();
@@ -249,6 +264,7 @@ function TrackerApp() {
   }
 
   function selectProfile(profile) {
+    // Clear stale transactions so the previous profile is not visible during loading.
     setActiveProfile(profile);
     setTransactions([]);
     setScreen('home');
@@ -263,6 +279,7 @@ function TrackerApp() {
   }
 
   async function submitTransaction() {
+    // Validate first, then prepend the new entry for immediate list and balance updates.
     const validationErrors = validateTransactionInput(form);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) return;
@@ -287,6 +304,7 @@ function TrackerApp() {
   }
 
   if (loading) {
+    // Keep loading and error screens independent of profile and navigation state.
     return (
       <SafeAreaView style={styles.centered} edges={['top', 'bottom']}>
         <StatusBar barStyle="light-content" />
@@ -311,6 +329,7 @@ function TrackerApp() {
   }
 
   return (
+    // Render the active screen here; bottom navigation hides on setup and entry screens.
     <SafeAreaView style={styles.app} edges={['top', 'bottom']}>
       <StatusBar
         barStyle={
@@ -420,6 +439,7 @@ function ProfileSelectionScreen({
   profileToDelete,
   onRequestDeleteProfile,
 }) {
+  // Limit profile creation while preserving existing profiles for selection.
   const atMaximum = profiles.length >= 4;
 
   return (
@@ -549,6 +569,7 @@ function ProfileSelectionScreen({
 }
 
 function SplashScreen({ onStart }) {
+  // The splash screen introduces the app before entering profile selection.
   return (
     <View style={styles.splashScreen}>
       <View style={styles.splashIcon}>
@@ -586,6 +607,7 @@ function HomeScreen({
   onShowActivity,
   onShowProfile,
 }) {
+  // Aggregate cards and the recent list give a concise overview of account activity.
   return (
     <ScrollView
       contentContainerStyle={styles.scrollContent}
@@ -711,6 +733,7 @@ function HomeScreen({
 }
 
 function DonutChart({ categoryTotals, totalInCents }) {
+  // SVG stroke segments are rotated from the top and partitioned by percentage.
   const radius = 52;
   const strokeWidth = 18;
   const circumference = 2 * Math.PI * radius;
@@ -787,6 +810,7 @@ function ActivityScreen({
   setSearchVisible,
   onAdd,
 }) {
+  // Apply both the transaction-type filter and a case-insensitive text search.
   const searchTerm = searchQuery.trim().toLowerCase();
   const visibleTransactions = transactions.filter(
     (transaction) =>
@@ -895,6 +919,7 @@ function ActivityScreen({
 }
 
 function ReportsScreen({ monthlyTotals, categoryTotals }) {
+  // Categories are already sorted by amount; the first entry is also the largest share.
   const monthLabel = new Intl.DateTimeFormat(undefined, {
     month: 'long',
     year: 'numeric',
@@ -1122,6 +1147,7 @@ function ProfileSetting({ mark, markStyle, label, value, onPress }) {
 }
 
 function AddScreen({ form, errors, saving, setForm, onSubmit, onCancel }) {
+  // Categories depend on the selected transaction type.
   const categories = CATEGORIES[form.type];
 
   function updateField(key, value) {
@@ -1129,6 +1155,7 @@ function AddScreen({ form, errors, saving, setForm, onSubmit, onCancel }) {
   }
 
   function changeType(type) {
+    // Changing type also chooses a valid default category for that type.
     setForm((current) => ({
       ...current,
       type,
@@ -1287,6 +1314,7 @@ function ScreenHeading({ title, subtitle }) {
 }
 
 function TransactionRow({ transaction }) {
+  // Income and expense use the same row with transaction-specific styling and signs.
   const isIncome = transaction.type === 'income';
   return (
     <View style={styles.transactionRow}>
@@ -1360,6 +1388,7 @@ function ActionButton({ label, onPress, disabled = false }) {
 }
 
 function BottomNavigation({ active, onNavigate, onAdd }) {
+  // Central tab definitions keep navigation labels, icons, and routing in one place.
   const tabs = [
     { key: 'home', label: 'Home', mark: '⌂' },
     { key: 'reports', label: 'Reports', mark: '▥' },
@@ -1415,6 +1444,7 @@ function NavItem({ tab, active, onPress }) {
 }
 
 function formatDate(value) {
+  // Constructing a local date avoids timezone shifts in YYYY-MM-DD values.
   const [year, month, day] = value.split('-').map(Number);
   return new Date(year, month - 1, day).toLocaleDateString(undefined, {
     month: 'short',
@@ -1430,6 +1460,7 @@ function formatSignedAmount(amountInCents) {
 
 let styles;
 function buildStyles() {
+  // Recreate styles after theme changes because styles reference the active palette.
   styles = StyleSheet.create({
   app: {
     flex: 1,

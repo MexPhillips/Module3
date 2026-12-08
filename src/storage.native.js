@@ -2,10 +2,12 @@ import * as SQLite from 'expo-sqlite';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CATEGORIES } from './finance';
 
+// SQLite is the native source of truth; this key supports legacy AsyncStorage migration.
 const STORAGE_KEY = 'myexpense.transactions.v1';
 let databasePromise;
 
 async function getDatabase() {
+  // Reuse one database connection and initialize tables only when first requested.
   if (!databasePromise) {
     databasePromise = SQLite.openDatabaseAsync('myexpense.db');
   }
@@ -31,12 +33,14 @@ async function getDatabase() {
 }
 
 export async function loadProfiles() {
+  // Profiles are ordered by creation time for stable selection-screen behavior.
   const db = await getDatabase();
   let profiles = await db.getAllAsync(
     'SELECT id, name FROM profiles ORDER BY created_at ASC',
   );
 
   if (profiles.length === 0) {
+    // Migrate a pre-profile AsyncStorage list into a default profile once.
     const saved = await AsyncStorage.getItem(STORAGE_KEY);
     if (saved !== null) {
       try {
@@ -63,6 +67,7 @@ export async function loadProfiles() {
 }
 
 export async function createProfile(name) {
+  // Enforce profile limits and basic identity rules before writing to SQLite.
   const db = await getDatabase();
   const existing = await db.getAllAsync(
     'SELECT id FROM profiles ORDER BY created_at ASC',
@@ -92,6 +97,7 @@ export async function createProfile(name) {
 }
 
 export async function deleteProfile(profileId) {
+  // Delete transactions explicitly before removing the profile row.
   if (!profileId) throw new Error('Select a profile to delete.');
   const db = await getDatabase();
   await db.runAsync('DELETE FROM transactions WHERE profile_id = ?', [profileId]);
@@ -99,6 +105,7 @@ export async function deleteProfile(profileId) {
 }
 
 export async function loadTransactions(profileId) {
+  // Return an empty list for no selection and newest dates first otherwise.
   if (!profileId) return [];
   const db = await getDatabase();
   const rows = await db.getAllAsync(
@@ -119,6 +126,7 @@ export async function loadTransactions(profileId) {
 }
 
 export async function saveTransactions(profileId, transactions) {
+  // Validate persistence shape, then replace the selected profile's transaction rows.
   if (!profileId) throw new Error('Select a profile first.');
   if (
     !Array.isArray(transactions) ||
@@ -148,6 +156,7 @@ export async function saveTransactions(profileId, transactions) {
 }
 
 function isTransaction(item) {
+  // Defensively validate legacy and restored records before storing or rendering them.
   return (
     item !== null &&
     typeof item === 'object' &&

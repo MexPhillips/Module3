@@ -1,11 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CATEGORIES } from './finance';
 
+// Web storage uses one key for profiles and one for profile-to-transaction mappings.
 const PROFILES_KEY = 'myexpense.profiles.v1';
 const TRANSACTIONS_KEY = 'myexpense.transactions.by-profile.v1';
 const LEGACY_KEY = 'myexpense.transactions.v1';
 
 export async function loadProfiles() {
+  // Recover legacy web data into a default profile when no profiles are saved.
   const savedProfiles = await AsyncStorage.getItem(PROFILES_KEY);
   let profiles = savedProfiles ? JSON.parse(savedProfiles) : [];
   if (!Array.isArray(profiles)) profiles = [];
@@ -33,6 +35,7 @@ export async function loadProfiles() {
 }
 
 export async function createProfile(name) {
+  // Read-modify-write the profile list while enforcing limits and duplicate names.
   const savedProfiles = await AsyncStorage.getItem(PROFILES_KEY);
   const profiles = savedProfiles ? JSON.parse(savedProfiles) : [];
   if (!Array.isArray(profiles) || profiles.length >= 4) {
@@ -62,6 +65,7 @@ export async function createProfile(name) {
 }
 
 export async function deleteProfile(profileId) {
+  // Remove the profile and its entire transaction map entry.
   if (!profileId) throw new Error('Select a profile to delete.');
   const savedProfiles = await AsyncStorage.getItem(PROFILES_KEY);
   const profiles = savedProfiles ? JSON.parse(savedProfiles) : [];
@@ -77,6 +81,7 @@ export async function deleteProfile(profileId) {
 }
 
 export async function loadTransactions(profileId) {
+  // Validate loaded data before components receive it.
   if (!profileId) return [];
   const saved = await AsyncStorage.getItem(TRANSACTIONS_KEY);
   const byProfile = saved ? JSON.parse(saved) : {};
@@ -91,6 +96,7 @@ export async function loadTransactions(profileId) {
 }
 
 export async function saveTransactions(profileId, transactions) {
+  // Replace only the selected profile's transactions within the shared web storage map.
   if (!profileId) throw new Error('Select a profile first.');
   if (
     !Array.isArray(transactions) ||
@@ -105,6 +111,7 @@ export async function saveTransactions(profileId, transactions) {
 }
 
 function isTransaction(item) {
+  // Verify persisted fields because web storage values can be malformed or stale.
   return (
     item !== null &&
     typeof item === 'object' &&
