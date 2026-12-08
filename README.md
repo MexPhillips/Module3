@@ -1,10 +1,16 @@
+
 # Overview
 
 MyExpense Tracker is a dark-themed personal finance app for recording income and expenses, reviewing transaction history, and understanding monthly spending. Its dashboard uses high-contrast cards, green accents, and a category donut chart. Add a transaction with an amount, description, date, and category; the dashboard then updates the available balance, total income, and total expenses. The Budget tab presents this month's reports.
 
 The project demonstrates a maintainable React Native app structure, input validation, cent-based financial calculations, and local persistence. Transactions are stored on the device and remain available after the app is closed and reopened.
 
-video link "https://youtu.be/9ZQnDwTWGjg?si=ULz4fAv0eoNZmkjM"
+{Provide a link to your YouTube demonstration.  It should be a 4-5 minute demo of the app running and a walkthrough of the code.}
+
+[Software Demo Video](https://youtu.be/9ZQnDwTWGjg?si=ULz4fAv0eoNZmkjM)
+
+# Development Environment
+
 
 ## Features
 
@@ -63,7 +69,7 @@ Runtime dependencies are listed in `package.json` and locked in `package-lock.js
 - `npx expo-doctor` — 20/20 checks passed.
 - `npm audit --omit=dev` reports three moderate `minimatch` advisories in Expo's dependency tree. The suggested automatic fix would downgrade Expo across a breaking version change, so it was not applied.
 - Android emulator/device launch and persistence-after-restart could not be tested because Android SDK tools and a device/emulator are not available in this environment.
-- No screenshots were captured because an Android emulator or device was unavailable.
+- No screenshots were captured because an Android emulator or device was unavailable
 
 # Useful Websites
 
